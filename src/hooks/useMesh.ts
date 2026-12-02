@@ -9,7 +9,7 @@ import { NativeBluetoothRelayTransport } from '../mesh/transports/nativeRelay'
 import { RtcLinkManager } from '../mesh/transports/webrtc'
 import { PeerBleTransport } from '../mesh/transports/peerBle'
 import { GrahmosBleMesh } from '../platform/bleMesh'
-import { storage } from '../lib/storage'
+import { clearKeys, storage } from '../lib/storage'
 
 export interface Identity {
   key: DeviceKey
@@ -131,7 +131,7 @@ export function useMesh(venueId: string, onVenue: (venue: unknown, from: string)
   // Persist CRDT state whenever it changes.
   useEffect(() => {
     const timeout = setTimeout(() => {
-      void storage.saveAnnotations(node.signedEntries())
+      void storage.saveAnnotations([...node.signedEntries(), ...node.signedRecords()])
       write(local(), TRUST_KEY, JSON.stringify([...node.trusted]))
     }, 400)
     return () => clearTimeout(timeout)
@@ -161,12 +161,25 @@ export function useMesh(venueId: string, onVenue: (venue: unknown, from: string)
     [node],
   )
 
+  /**
+   * Panic wipe, in bitchat's order: cut the links, drop state in memory, erase storage and the identity
+   * key, then restart as a brand-new device. Resolves false if the database could not be deleted.
+   */
+  const panicWipe = useCallback(async () => {
+    node.wipe()
+    const erased = await storage.wipe()
+    clearKeys(local())
+    clearKeys(session())
+    return erased
+  }, [node])
+
   return {
     node,
     revision,
     error,
     connectBluetooth,
     rename,
+    panicWipe,
     bluetoothSupported: isNativeShell() || BluetoothRelayTransport.isSupported(),
   }
 }

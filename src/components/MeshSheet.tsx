@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Bluetooth, CheckCircle2, MessageSquare, MonitorSmartphone, Send, Share2, ShieldCheck, X } from 'lucide-react'
-import type { Level } from '../indoor/types'
+import { Bluetooth, CheckCircle2, MessageSquare, MonitorSmartphone, Send, Share2, ShieldCheck, Trash2, Users, X } from 'lucide-react'
+import type { Level, Point } from '../indoor/types'
+import { CHECKIN_STATUSES, relativeVector, type RollCallEntry } from '../mesh/crew'
 import type { MeshNode } from '../mesh/node'
 import type { AnnotationType } from '../mesh/protocol'
-import { annotationStyle } from './mapStyles'
+import { annotationStyle, statusStyle } from './mapStyles'
 
 interface MeshSheetProps {
   node: MeshNode
@@ -16,6 +17,13 @@ interface MeshSheetProps {
   onShareVenue: () => void
   onFocus: (levelId: string, position: [number, number]) => void
   onClose: () => void
+  /** Where this device is, attached to check-ins and used for "42 m NE" in the roll call. */
+  myPosition?: { levelId: string; position: Point } | null
+  /** Clockwise rotation of the venue grid from north-up, degrees. */
+  gridBearing?: number
+  battery?: number
+  /** Erases everything on this device (two-step confirm lives here). */
+  onPanicWipe: () => void
 }
 
 function ago(at: number) {
@@ -29,10 +37,25 @@ export function MeshSheet(props: MeshSheetProps) {
   const { node, levels } = props
   const [name, setName] = useState(node.name)
   const [text, setText] = useState('')
+  const [armed, setArmed] = useState(false)
   const peers = node.activePeers()
+  const roll = node.rollCall()
+  const mine = node.myCheckIn()
+  const tally = (['sos', 'need-help', 'no-word', 'moving', 'at-meetup', 'safe'] as const)
+    .map((s) => [s, roll.filter((p) => (p.status ?? 'no-word') === s).length] as const)
+    .filter(([, n]) => n > 0)
+  const levelName = (id?: string) => levels.find((l) => l.id === id)?.name ?? '—'
+  const whereIs = (p: RollCallEntry) => {
+    if (!p.levelId) return 'Location not shared'
+    const me = props.myPosition
+    if (me && p.position && me.levelId === p.levelId) {
+      const v = relativeVector(me.position, p.position, props.gridBearing)
+      return v.meters < 3 ? 'Next to you' : `${Math.round(v.meters)} m ${v.cardinal}`
+    }
+    return levelName(p.levelId)
+  }
   const annotations = node.activeAnnotations().sort((a, b) => b.createdAt - a.createdAt)
   const links = node.links()
-  const levelName = (id?: string) => levels.find((l) => l.id === id)?.name ?? '—'
 
   return (
     <section className="sheet tall" aria-label="Mesh network">
@@ -61,6 +84,75 @@ export function MeshSheet(props: MeshSheetProps) {
           )
         })}
       </div>
+
+      <h3>
+        <Users size={15} /> Roll call
+      </h3>
+      <div className="status-grid" role="group" aria-label="Your status">
+        {CHECKIN_STATUSES.map((status) => (
+          <button
+            key={status}
+            type="button"
+            aria-pressed={mine?.status === status}
+            style={{ '--accent': statusStyle[status].color } as React.CSSProperties}
+            onClick={() => node.checkIn(status, { ...props.myPosition, battery: props.battery })}
+          >
+            {statusStyle[status].label}
+          </button>
+        ))}
+      </div>
+      <p className="hint">
+        {mine
+          ? `You checked in "${statusStyle[mine.status].label}" ${ago(mine.createdAt)}. It keeps travelling device to device for 12 hours.`
+          : 'Tell everyone how you are. Your status travels device to device and reaches people who arrive later.'}
+      </p>
+      {tally.length > 0 && (
+        <p className="tally" aria-label="Roll call summary">
+          {tally.map(([s, n]) => (
+            <span key={s} className="status-chip" style={{ background: statusStyle[s].color }}>
+              {n} {statusStyle[s].label.toLowerCase()}
+            </span>
+          ))}
+        </p>
+      )}
+      {roll.length === 0 && <p className="hint">Nobody else yet. Open the app in another tab, or connect a relay node, to see people.</p>}
+      <ul className="peer-list" aria-label="People">
+        {roll.map((p) => {
+          const style = statusStyle[p.status ?? 'no-word']
+          return (
+            <li key={p.peerId}>
+              <button
+                type="button"
+                className="peer-main roll-main"
+                disabled={!p.levelId || !p.position}
+                onClick={() => p.levelId && p.position && props.onFocus(p.levelId, p.position)}
+              >
+                <strong>
+                  <span className="status-chip" style={{ background: style.color }}>{style.label}</span> {p.name}
+                  {p.trusted && <span className="trusted-badge">Trusted</span>}
+                </strong>
+                <small>
+                  {whereIs(p)} · {ago(p.at)}
+                  {p.stale && ' · may be out of date'}
+                  {!p.here && ' · out of range'}
+                  {p.battery !== undefined && ` · battery ${Math.round(p.battery)}%`}
+                  {` · key ${p.peerId.slice(0, 6)}`}
+                </small>
+                {p.note && <small className="roll-note">“{p.note}”</small>}
+              </button>
+              <button
+                type="button"
+                className="secondary-action compact"
+                aria-pressed={p.trusted}
+                aria-label={`${p.trusted ? 'Untrust' : 'Trust'} ${p.name}`}
+                onClick={() => node.setTrusted(p.peerId, !p.trusted)}
+              >
+                {p.trusted ? 'Untrust' : 'Trust'}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
 
       <h3>Links</h3>
       <ul className="link-list">
@@ -115,43 +207,23 @@ export function MeshSheet(props: MeshSheetProps) {
         })}
       </ul>
 
-      <h3>People nearby</h3>
-      {peers.length === 0 && <p className="hint">Open the app in another tab, or connect a relay node, to see peers.</p>}
-      <ul className="peer-list">
-        {peers.map((p) => (
-          <li key={p.peerId}>
-            <span className="peer-dot" />
-            <span className="peer-main">
-              <strong>
-                {p.name}
-                {node.trusted.has(p.peerId) && <span className="trusted-badge">Trusted</span>}
-              </strong>
-              <small>
-                {p.levelId ? levelName(p.levelId) : 'Location not shared'} · key {p.peerId.slice(0, 6)} · {ago(p.at)}
-              </small>
-            </span>
-            <button
-              type="button"
-              className="secondary-action compact"
-              aria-pressed={node.trusted.has(p.peerId)}
-              onClick={() => node.setTrusted(p.peerId, !node.trusted.has(p.peerId))}
-            >
-              {node.trusted.has(p.peerId) ? 'Untrust' : 'Trust'}
-            </button>
-          </li>
-        ))}
-      </ul>
-
       <h3>
-        <MessageSquare size={15} /> Broadcast messages
+        <MessageSquare size={15} /> Venue messages
       </h3>
+      <p className="hint">Kept for 24 hours and handed on to people who were out of range when you sent them.</p>
       <ul className="message-list">
-        {node.messages.slice(-8).map((m) => (
-          <li key={m.id}>
-            <strong>{m.from === node.peerId ? 'You' : m.fromName}</strong> {m.text}
-            <small> · {m.hops} hop{m.hops === 1 ? '' : 's'}</small>
-          </li>
-        ))}
+        {node.messages.slice(-8).map((m) => {
+          const holders = m.from === node.peerId ? node.heldBy(m.id) : []
+          return (
+            <li key={m.id}>
+              <strong>{m.from === node.peerId ? 'You' : m.fromName}</strong> {m.text}
+              <small>
+                {' '}· {ago(m.at)}
+                {m.from === node.peerId && (holders.length ? ` · reached ${holders.length} device${holders.length === 1 ? '' : 's'}` : ' · waiting for a device in range')}
+              </small>
+            </li>
+          )
+        })}
       </ul>
       <form
         className="message-form"
@@ -162,7 +234,7 @@ export function MeshSheet(props: MeshSheetProps) {
           setText('')
         }}
       >
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message everyone in range" aria-label="Broadcast message" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message everyone in this venue" aria-label="Venue message" maxLength={500} />
         <button type="submit" className="icon-button" aria-label="Send message">
           <Send size={18} />
         </button>
@@ -181,6 +253,29 @@ export function MeshSheet(props: MeshSheetProps) {
         </label>
         <button type="submit" className="secondary-action">Save</button>
       </form>
+
+      <h3>Erase this device</h3>
+      <p className="hint">
+        Removes your key, callsign, reports, messages and saved maps from this device and restarts it as a new one. Copies other
+        devices already hold stay with them.
+      </p>
+      <div className="action-row">
+        <button
+          type="button"
+          className="danger-action"
+          onClick={() => {
+            if (armed) props.onPanicWipe()
+            else setArmed(true)
+          }}
+        >
+          <Trash2 size={17} /> {armed ? 'Tap again to erase everything' : 'Erase everything'}
+        </button>
+        {armed && (
+          <button type="button" className="secondary-action" onClick={() => setArmed(false)}>
+            Cancel
+          </button>
+        )}
+      </div>
     </section>
   )
 }

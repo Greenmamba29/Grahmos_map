@@ -17,6 +17,27 @@ import {
   type SignedEntry,
 } from './protocol'
 import type { MeshTransport } from './transport'
+import {
+  CHECKIN_STALE_MS,
+  CHECKIN_TTL_MS,
+  MESSAGE_TTL_MS,
+  RECEIPT_MAX_IDS,
+  RECEIPT_TTL_MS,
+  STATUS_URGENCY,
+  checkInKey,
+  isCrewShaped,
+  messageKey,
+  receiptKey,
+  verifiedRecord,
+  type CheckIn,
+  type CheckInStatus,
+  type ChannelMessage,
+  type CrewRecord,
+  type RollCallEntry,
+  type SignedRecord,
+} from './crew'
+
+export { verifiedRecord }
 
 export interface MeshNodeOptions {
   /** Ed25519 identity; the node's peer id is derived from its public key. */
@@ -46,8 +67,8 @@ export interface MeshMessage {
   from: string
   fromName: string
   text: string
+  /** When the author wrote it (not when it reached this device). */
   at: number
-  hops: number
 }
 
 const MAX_FRAME_CHARS = 512 * 1024
@@ -60,7 +81,7 @@ const OPS_PER_FRAME = 20
 const encoder = new TextEncoder()
 
 /** 16-byte id of one entry VERSION under a salt (bitchat ids are unsalted; see digestFor). */
-function syncId(salt: string, e: SignedEntry) {
+function syncId(salt: string, e: { key: string; hlc: string }) {
   return sha256(encoder.encode(`${salt}|${e.key}|${e.hlc}`)).slice(0, 16)
 }
 
@@ -83,7 +104,8 @@ export class MeshNode {
   readonly annotations: LwwMap<Annotation, SignedEntry>
   readonly stats: MeshStats = { sent: 0, received: 0, relayed: 0, duplicates: 0, rejected: 0, forged: 0 }
   readonly trusted: Set<string>
-  readonly messages: MeshMessage[] = []
+  /** People-side state: check-ins, venue messages and delivery receipts (see ./crew.ts). */
+  readonly records = new LwwMap<CrewRecord, SignedRecord>()
   onVenue: (venue: unknown, from: string) => void = () => {}
   /** Signals addressed to this node for a direct WebRTC link (see transports/webrtc.ts). */
   onRtcSignal: (from: string, signal: Extract<MeshBody, { kind: 'rtc' }>['signal']) => void = () => {}
@@ -96,6 +118,7 @@ export class MeshNode {
   private readonly defaultTtl: number
   private version = 0
   private readonly key: DeviceKey
+  private lastReceipt = ''
 
   constructor(options: MeshNodeOptions) {
     this.key = options.key
@@ -126,6 +149,148 @@ export class MeshNode {
   /** Signed entries as stored, for persistence. */
   signedEntries(): SignedEntry[] {
     return this.annotations.all()
+  }
+
+  signedRecords(): SignedRecord[] {
+    return this.records.all()
+  }
+
+  private venueKey() {
+    return this.venueId ?? '*'
+  }
+
+  private liveRecords(venueId: string | undefined = this.venueId): CrewRecord[] {
+    const now = this.now()
+    return this.records.values().filter((r) => r.expiresAt > now && (!venueId || venueId === '*' || r.venueId === venueId))
+  }
+
+  /** Venue messages this device holds, oldest first by when they were written. */
+  get messages(): MeshMessage[] {
+    return this.liveRecords()
+      .filter((r): r is ChannelMessage => r.type === 'message')
+      .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
+      .map((m) => ({ id: m.id, from: m.author, fromName: m.authorName, text: m.text, at: m.createdAt }))
+  }
+
+  private publishRecord(value: CrewRecord) {
+    const hlc = this.clock.tick()
+    const entry: SignedRecord = {
+      key: value.id,
+      value,
+      hlc,
+      pub: this.publicHex,
+      sig: signPayload(this.key, { key: value.id, value, hlc }),
+    }
+    this.records.merge(entry)
+    this.broadcast(this.envelope({ kind: 'ops', entries: [entry] }))
+    this.emit()
+    return entry
+  }
+
+  private recordBase(ttl: number) {
+    const now = this.now()
+    return { venueId: this.venueKey(), author: this.peerId, authorName: this.name, createdAt: now, expiresAt: now + ttl }
+  }
+
+  /** Tells everyone, now and later (store and forward), how this person is doing. One status per person. */
+  checkIn(status: CheckInStatus, details: Pick<CheckIn, 'levelId' | 'position' | 'battery'> & { note?: string } = {}) {
+    return this.publishRecord({
+      ...this.recordBase(CHECKIN_TTL_MS),
+      type: 'checkin',
+      id: checkInKey(this.peerId, this.venueKey()),
+      status,
+      note: (details.note ?? '').slice(0, 200),
+      levelId: details.levelId,
+      position: details.position,
+      battery: details.battery,
+    })
+  }
+
+  /** Live check-ins for a venue, this device's included (for export). */
+  checkIns(venueId: string | undefined = this.venueId): CheckIn[] {
+    return this.liveRecords(venueId).filter((r): r is CheckIn => r.type === 'checkin')
+  }
+
+  myCheckIn(): CheckIn | undefined {
+    const mine = this.records.get(checkInKey(this.peerId, this.venueKey()))
+    return mine?.type === 'checkin' && mine.expiresAt > this.now() ? mine : undefined
+  }
+
+  /**
+   * Everyone this device knows about in the venue, most urgent first: their last check-in (even if the
+   * person has since gone out of range), or "no word" for people heard on the mesh who haven't checked in.
+   */
+  rollCall(venueId: string | undefined = this.venueId): RollCallEntry[] {
+    const now = this.now()
+    const roll = new Map<string, RollCallEntry>()
+    for (const r of this.liveRecords(venueId)) {
+      if (r.type !== 'checkin' || r.author === this.peerId) continue
+      roll.set(r.author, {
+        peerId: r.author,
+        name: r.authorName,
+        status: r.status,
+        note: r.note || undefined,
+        levelId: r.levelId,
+        position: r.position,
+        battery: r.battery,
+        at: r.createdAt,
+        stale: now - r.createdAt > CHECKIN_STALE_MS,
+        here: false,
+        trusted: this.trusted.has(r.author),
+      })
+    }
+    for (const p of this.activePeers()) {
+      if (venueId && p.venueId && p.venueId !== venueId) continue
+      const known = roll.get(p.peerId)
+      if (known) {
+        known.here = true
+        // Live presence is fresher than the position recorded at check-in time.
+        if (p.position && p.levelId) Object.assign(known, { levelId: p.levelId, position: p.position })
+      } else {
+        roll.set(p.peerId, {
+          peerId: p.peerId, name: p.name, levelId: p.levelId, position: p.position, battery: p.battery,
+          at: p.at, stale: false, here: true, trusted: this.trusted.has(p.peerId),
+        })
+      }
+    }
+    return [...roll.values()].sort(
+      (a, b) => STATUS_URGENCY[a.status ?? 'no-word'] - STATUS_URGENCY[b.status ?? 'no-word'] || a.name.localeCompare(b.name),
+    )
+  }
+
+  /** Names of the other devices known to hold a message (from their receipts). */
+  heldBy(messageId: string): string[] {
+    return this.liveRecords()
+      .filter((r) => r.type === 'receipt' && r.author !== this.peerId && r.have.includes(messageId))
+      .map((r) => r.authorName)
+  }
+
+  /** Publishes this device's receipt when the set of other people's messages it holds has changed. */
+  private publishReceipt() {
+    const have = this.liveRecords()
+      .filter((r): r is ChannelMessage => r.type === 'message' && r.author !== this.peerId)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, RECEIPT_MAX_IDS)
+      .map((m) => m.id)
+    const fingerprint = `${this.venueKey()}|${have.join(',')}`
+    if (!have.length || fingerprint === this.lastReceipt) return
+    this.lastReceipt = fingerprint
+    this.publishRecord({ ...this.recordBase(RECEIPT_TTL_MS), type: 'receipt', id: receiptKey(this.peerId, this.venueKey()), have })
+  }
+
+  /**
+   * Panic wipe (order after bitchat's panicClearAllData): cut every link first so nothing more leaves or
+   * arrives, then drop all replicated state. The caller erases storage and the identity key.
+   */
+  wipe() {
+    for (const transport of this.transports) transport.stop()
+    this.transports.clear()
+    this.annotations.delete(() => true)
+    this.records.delete(() => true)
+    this.peers.clear()
+    this.seen.clear()
+    this.lastReceipt = ''
+    this.emit()
   }
 
   setVenue(venueId: string | undefined) {
@@ -239,9 +404,19 @@ export class MeshNode {
   /** Merges entries from local storage or an import; emits when state changed. */
   restore(entries: unknown[]) {
     let changed = false
-    for (const entry of entries) if (verifiedEntry(entry)) changed = this.annotations.merge(entry) || changed
+    for (const entry of entries) changed = this.mergeVerified(entry) === 'merged' || changed
     if (changed) this.emit()
     return changed
+  }
+
+  /** Routes an incoming entry to the store it belongs in, after verifying it for that store. */
+  private mergeVerified(entry: unknown): 'merged' | 'known' | 'forged' {
+    if (isCrewShaped(entry)) {
+      if (!verifiedRecord(entry, this.now())) return 'forged'
+      return this.records.merge(entry) ? 'merged' : 'known'
+    }
+    if (!verifiedEntry(entry)) return 'forged'
+    return this.annotations.merge(entry) ? 'merged' : 'known'
   }
 
   resolveAnnotation(id: string) {
@@ -261,11 +436,14 @@ export class MeshNode {
     this.broadcast(this.envelope({ kind: 'presence', presence: full }, 3))
   }
 
+  /**
+   * Sends a venue-wide message. It is a signed record, not a one-shot broadcast: every device that holds
+   * it offers it to newcomers for 24 hours, so people who were out of range still get it.
+   */
   sendText(text: string) {
-    const envelope = this.envelope({ kind: 'text', text: text.slice(0, 500) })
-    this.recordMessage(envelope, this.name, text)
-    this.broadcast(envelope)
-    this.emit()
+    const body = text.trim().slice(0, 500)
+    if (!body) return
+    this.publishRecord({ ...this.recordBase(MESSAGE_TTL_MS), type: 'message', id: messageKey(randomId()), text: body })
   }
 
   /** Sends a WebRTC signal to one peer over whatever links exist (signed, flooded, small TTL). */
@@ -279,6 +457,9 @@ export class MeshNode {
 
   /** Runs anti-entropy with every connected neighbour. */
   sync() {
+    const now = this.now()
+    this.records.delete((e) => e.value.expiresAt <= now)
+    this.publishReceipt()
     for (const transport of this.transports) this.syncOn(transport)
     this.pruneSeen()
   }
@@ -296,8 +477,14 @@ export class MeshNode {
     )
   }
 
-  private entriesFor(venueId?: string) {
-    return this.annotations.all().filter((e) => !venueId || venueId === '*' || e.value.venueId === venueId)
+  /** Everything worth offering a neighbour for this venue: map reports plus unexpired crew records. */
+  private entriesFor(venueId?: string): (SignedEntry | SignedRecord)[] {
+    const now = this.now()
+    const inVenue = (v: { venueId: string }) => !venueId || venueId === '*' || v.venueId === venueId
+    return [
+      ...this.annotations.all().filter((e) => inVenue(e.value)),
+      ...this.records.all().filter((e) => inVenue(e.value) && e.value.expiresAt > now),
+    ]
   }
 
   /** GCS filter over salted ids of every entry version we hold (newest first, so trimming drops the oldest). */
@@ -379,11 +566,9 @@ export class MeshNode {
       case 'ops': {
         let changed = false
         for (const entry of body.entries ?? []) {
-          if (!verifiedEntry(entry)) {
-            this.stats.forged++
-            continue
-          }
-          changed = this.annotations.merge(entry) || changed
+          const outcome = this.mergeVerified(entry)
+          if (outcome === 'forged') this.stats.forged++
+          changed = outcome === 'merged' || changed
         }
         return changed
       }
@@ -413,26 +598,9 @@ export class MeshNode {
       case 'rtc':
         if (body.to === this.peerId) this.onRtcSignal(envelope.origin, body.signal)
         return false
-      case 'text': {
-        const name = this.peers.get(envelope.origin)?.name ?? envelope.origin.slice(0, 6)
-        this.recordMessage(envelope, name, String(body.text).slice(0, 500))
-        return true
-      }
       default:
         return false
     }
-  }
-
-  private recordMessage(envelope: MeshEnvelope, fromName: string, text: string) {
-    this.messages.push({
-      id: envelope.id,
-      from: envelope.origin,
-      fromName,
-      text,
-      at: this.now(),
-      hops: envelope.hops,
-    })
-    if (this.messages.length > 100) this.messages.splice(0, this.messages.length - 100)
   }
 }
 

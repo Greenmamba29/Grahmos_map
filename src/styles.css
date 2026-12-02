@@ -235,3 +235,23 @@ h2, h3, p { margin: 0; }
 .trusted-badge { margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: #e6f4ea; color: #137333; font-size: 11px; font-weight: 600; }
 .peer-main { flex: 1; min-width: 0; }
 .secondary-action.compact { height: 44px; padding: 0 14px; }
+
+/* ---------- Roll call ---------- */
+.status-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.status-grid button {
+  min-height: 48px; padding: 6px 2px; border: 1.5px solid var(--accent); border-radius: 12px; background: #fff; color: var(--accent);
+  font-size: 12.5px; font-weight: 600; line-height: 1.2;
+}
+.status-grid button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.tally { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.status-chip { display: inline-block; padding: 1px 8px; border-radius: 9px; color: #fff; font-size: 11.5px; font-weight: 600; vertical-align: 1px; }
+.roll-main { display: grid; gap: 2px; min-height: 48px; padding: 8px; border: 0; border-radius: 10px; background: #f8f9fa; text-align: left; color: inherit; }
+.roll-main:disabled { cursor: default; opacity: 1; }
+.roll-note { font-style: italic; }
+.pulse-dot circle { animation: pulse 1.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.danger-action {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 0; border-radius: 22px;
+  background: #c5221f; color: #fff; font-weight: 600; font-size: 14px;
+}
+.danger-action:hover { background: #a50e0e; }
+@media (prefers-reduced-motion: reduce) { .pulse-dot circle { animation: none; } }

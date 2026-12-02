@@ -1,0 +1,1118 @@
+[
+  {
+    "name": "realistic friendly unit",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: truncates not rounds",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.77499999,
+      "lon": -122.41949999,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: integer-valued floats",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 38,
+      "lon": -122,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"38.0\" lon=\"-122.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: short decimals",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.5,
+      "lon": -0.25,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.5\" lon=\"-0.25\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: tiny positive",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 0.00004,
+      "lon": 0.00009,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"0.0\" lon=\"0.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: tiny negative becomes 0.0",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": -0.00004,
+      "lon": -0.00001,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"0.0\" lon=\"0.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: exponent repr",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 1e-7,
+      "lon": -2.5e-9,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"0.0\" lon=\"0.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: exact 4 decimals",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 51.5074,
+      "lon": 0.1278,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"51.5074\" lon=\"0.1278\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: trailing zero after truncation",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 10.10004,
+      "lon": 20.20009,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"10.1\" lon=\"20.2\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: poles and antimeridian",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": -90,
+      "lon": 180,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"-90.0\" lon=\"180.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: zero",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 0,
+      "lon": 0,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"0.0\" lon=\"0.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coords: large magnitude",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 123456789.123456,
+      "lon": -10000000000000000,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"123456789.1234\" lon=\"-10000000000000000.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coord strings: numeric strings",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": "37.77493",
+      "lon": "-122.41942",
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coord strings: integer strings stay integers",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": "38",
+      "lon": "-122",
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"38\" lon=\"-122\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coord strings: exponent strings",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": "1E2",
+      "lon": "2.5e-3",
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"100.0\" lon=\"0.0025\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coord strings: padded zeros",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": "037.5000",
+      "lon": "-0.0",
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.5\" lon=\"0.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coord strings: plus sign",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": "+12.34567",
+      "lon": "+0",
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"12.3456\" lon=\"0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "coord strings: not a number",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": "north",
+      "lon": "5",
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": {
+          "error": "InvalidOperation"
+        }
+      }
+    }
+  },
+  {
+    "name": "coord strings: empty string",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": "",
+      "lon": "5",
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": {
+          "error": "InvalidOperation"
+        }
+      }
+    }
+  },
+  {
+    "name": "coords: missing",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": null,
+      "lon": null,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"0.0\" lon=\"0.0\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: integer float",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 12,
+      "hae": 12,
+      "le": 12,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.0\" ce=\"12.0\" le=\"12.0\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: fraction",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 0.1,
+      "hae": 0.1,
+      "le": 0.1,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"0.1\" ce=\"0.1\" le=\"0.1\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: negative",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": -3.75,
+      "hae": -3.75,
+      "le": -3.75,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"-3.75\" ce=\"-3.75\" le=\"-3.75\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: small exponent",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 0.00001,
+      "hae": 0.00001,
+      "le": 0.00001,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"1e-05\" ce=\"1e-05\" le=\"1e-05\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: smaller exponent",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 1.5e-7,
+      "hae": 1.5e-7,
+      "le": 1.5e-7,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"1.5e-07\" ce=\"1.5e-07\" le=\"1.5e-07\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: boundary 1e-4",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 0.0001,
+      "hae": 0.0001,
+      "le": 0.0001,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"0.0001\" ce=\"0.0001\" le=\"0.0001\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: large fixed",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 123456789012345.6,
+      "hae": 123456789012345.6,
+      "le": 123456789012345.6,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"123456789012345.6\" ce=\"123456789012345.6\" le=\"123456789012345.6\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: boundary 1e16",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 10000000000000000,
+      "hae": 10000000000000000,
+      "le": 10000000000000000,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"1e+16\" ce=\"1e+16\" le=\"1e+16\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: big exponent",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 1.2345e+22,
+      "hae": 1.2345e+22,
+      "le": 1.2345e+22,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"1.2345e+22\" ce=\"1.2345e+22\" le=\"1.2345e+22\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: zero",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 0,
+      "hae": 0,
+      "le": 0,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"0.0\" ce=\"0.0\" le=\"0.0\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: string verbatim",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": "9999999.0",
+      "hae": "9999999.0",
+      "le": "9999999.0",
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"9999999.0\" ce=\"9999999.0\" le=\"9999999.0\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: string integer",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": "15",
+      "hae": "15",
+      "le": "15",
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"15\" ce=\"15\" le=\"15\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: string junk",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": "unknown",
+      "hae": "unknown",
+      "le": "unknown",
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"unknown\" ce=\"unknown\" le=\"unknown\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "hae/ce/le: missing",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": null,
+      "hae": null,
+      "le": null,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"9999999.0\" ce=\"9999999.0\" le=\"9999999.0\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "stale: default when missing",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": null,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:17:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "stale: zero means default",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 0,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:17:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "stale: fraction floors",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 30.9,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:16:00.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "stale: negative",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": -60,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:14:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "stale: a day",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 86400,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-03T07:15:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "stale: string",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": "45",
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:16:15.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "stale: crosses midnight and month",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 61470,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-03T00:20:00.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "type: default when missing",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": null,
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-u-G\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "type: emergency alert",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "b-a-o-tbl",
+      "how": "h-e",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"b-a-o-tbl\" uid=\"GRAHMOS-a1b2c3\" how=\"h-e\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "how: default",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"m-g\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "callsign: missing",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": null
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail /></event>"
+      }
+    }
+  },
+  {
+    "name": "callsign: empty",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": ""
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail /></event>"
+      }
+    }
+  },
+  {
+    "name": "callsign: xml specials",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "A&B <\"quoted\"> 'single'"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"A&amp;B &lt;&quot;quoted&quot;&gt; 'single'\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "callsign: newline and tab",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "line1\nline2\tend"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"line1&#10;line2&#09;end\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "callsign: accents",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Équipe Zoë"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"&#201;quipe Zo&#235;\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "callsign: emoji and CJK",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "救援 🆘"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"&#25937;&#25588; &#127384;\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "uid: specials",
+    "input": {
+      "now": "2026-12-02T07:15:30.123456Z",
+      "uid": "grahmos.venue/1:\"x\"&<y>",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"grahmos.venue/1:&quot;x&quot;&amp;&lt;y&gt;\" how=\"h-g-i-g-o\" time=\"2026-12-02T07:15:30.123456Z\" start=\"2026-12-02T07:15:30.123456Z\" stale=\"2026-12-02T07:20:30.123456Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "now: end of year",
+    "input": {
+      "now": "2026-12-31T23:59:59.999999Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 2,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-12-31T23:59:59.999999Z\" start=\"2026-12-31T23:59:59.999999Z\" stale=\"2027-01-01T00:00:01.999999Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  },
+  {
+    "name": "now: zero microseconds",
+    "input": {
+      "now": "2026-03-01T00:00:00.000000Z",
+      "uid": "GRAHMOS-a1b2c3",
+      "lat": 37.7749295,
+      "lon": -122.4194155,
+      "ce": 5.5,
+      "hae": 12.25,
+      "le": 3.5,
+      "stale": 300,
+      "cot_type": "a-f-G-U-C",
+      "how": "h-g-i-g-o",
+      "callsign": "Responder 1"
+    },
+    "expected": {
+      "value": {
+        "out": "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\" ?>\n<event version=\"2.0\" type=\"a-f-G-U-C\" uid=\"GRAHMOS-a1b2c3\" how=\"h-g-i-g-o\" time=\"2026-03-01T00:00:00.000000Z\" start=\"2026-03-01T00:00:00.000000Z\" stale=\"2026-03-01T00:05:00.000000Z\"><point lat=\"37.7749\" lon=\"-122.4194\" hae=\"12.25\" ce=\"5.5\" le=\"3.5\" /><detail><contact callsign=\"Responder 1\" /></detail></event>"
+      }
+    }
+  }
+]

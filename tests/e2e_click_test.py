@@ -103,6 +103,33 @@ with sync_playwright() as p:
         other.close()
     check("5. A closure reported in one tab reaches another, signed", t5)
 
+    def t5b():
+        page.get_by_role("navigation", name="Primary").get_by_role("button", name="Mesh").click()
+        page.get_by_role("group", name="Your status").get_by_role("button", name="Need help").click()
+        page.get_by_label("Venue message").fill("Meet at the east lobby")
+        page.get_by_role("button", name="Send message").click()
+        # Store and forward: this device opens AFTER the status and message were sent.
+        late = ctx.new_page()
+        watch(late)
+        late.goto(BASE, wait_until="networkidle")
+        late.get_by_role("navigation", name="Primary").get_by_role("button", name="Mesh").click()
+        expect(late.get_by_role("list", name="People").get_by_text("Need help")).to_be_visible()
+        expect(late.get_by_text("Meet at the east lobby")).to_be_visible()
+        expect(page.get_by_text(re.compile("reached 1 device"))).to_be_visible(timeout=25000)
+        late.screenshot(path=f"{SHOTS}/03-roll-call-late-joiner.png")
+        late.close()
+    check("5b. A status and a message reach a device that joins later; the sender sees the receipt", t5b)
+
+    def t5c():
+        page.get_by_role("navigation", name="Primary").get_by_role("button", name="Offline").click()
+        with page.expect_download() as dl:
+            page.get_by_role("button", name="Export for TAK").click()
+        assert dl.value.suggested_filename.endswith(".tak.zip"), dl.value.suggested_filename
+        import zipfile
+        names = zipfile.ZipFile(dl.value.path()).namelist()
+        assert "MANIFEST/manifest.xml" in names and any(n.endswith(".cot") for n in names), names
+    check("5c. Reports export as a TAK data package", t5c)
+
     def t6():
         page.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.controller !== null", timeout=15000)
         ctx.set_offline(True)

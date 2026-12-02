@@ -12,8 +12,9 @@ import {
 } from 'react'
 import { bbox, centroid, pointInPolygon } from '../indoor/geometry'
 import type { IndoorPosition, Point, Space, Venue } from '../indoor/types'
-import type { Annotation, PeerPresence } from '../mesh/protocol'
-import { amenityStyle, annotationStyle, spaceFill } from './mapStyles'
+import type { RollCallEntry } from '../mesh/crew'
+import type { Annotation } from '../mesh/protocol'
+import { amenityStyle, annotationStyle, spaceFill, statusStyle } from './mapStyles'
 import type { Route } from '../routing/router'
 
 interface View {
@@ -33,7 +34,8 @@ interface FloorMapProps {
   selectedId?: string | null
   route?: Route | null
   position?: IndoorPosition | null
-  peers?: PeerPresence[]
+  /** Everyone in the roll call with a known position: status-coloured, urgent ones pulse. */
+  crew?: RollCallEntry[]
   annotations?: Annotation[]
   /** When set, the cursor becomes a crosshair and clicks place a pin. */
   placing?: boolean
@@ -53,7 +55,7 @@ export const FloorMap = forwardRef<FloorMapHandle, FloorMapProps>(function Floor
     selectedId,
     route,
     position,
-    peers = [],
+    crew = [],
     annotations = [],
     placing,
     onSelectSpace,
@@ -402,14 +404,25 @@ export const FloorMap = forwardRef<FloorMapHandle, FloorMapProps>(function Floor
           )
         })}
 
-      {peers
+      {crew
         .filter((p) => p.levelId === level.id && p.position)
-        .map((peer) => {
-          const [x, y] = toScreen(peer.position!)
+        .map((p) => {
+          const [x, y] = toScreen(p.position!)
+          const style = statusStyle[p.status ?? 'no-word']
+          const urgent = p.status === 'sos' || p.status === 'need-help'
           return (
-            <g key={peer.peerId} transform={`translate(${x} ${y})`} className="peer" aria-label={`Peer ${peer.name}`} role="img">
-              <circle r={9} fill="#9334e6" stroke="#fff" strokeWidth={2.5} />
-              <text y={-15} textAnchor="middle" className="peer-label">{peer.name}</text>
+            <g
+              key={p.peerId}
+              transform={`translate(${x} ${y})`}
+              className={`peer ${urgent ? 'pulse-dot' : ''}`}
+              aria-label={`${p.name}: ${style.label}${p.here ? '' : ', out of range'}`}
+              role="img"
+            >
+              <circle r={urgent ? 11 : 9} fill={p.status ? style.color : '#9334e6'} stroke="#fff" strokeWidth={2.5} opacity={p.here ? 1 : 0.6} />
+              <text y={-16} textAnchor="middle" className="peer-label" style={{ fill: p.status ? style.color : undefined }}>
+                {p.name}
+                {p.status ? ` · ${style.label}` : ''}
+              </text>
             </g>
           )
         })}

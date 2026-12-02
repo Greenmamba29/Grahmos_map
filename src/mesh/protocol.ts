@@ -1,5 +1,6 @@
 import type { Point } from '../indoor/types'
 import type { LwwEntry } from './crdt'
+import type { SignedRecord } from './crew'
 
 export const MESH_PROTOCOL_VERSION = 1
 
@@ -36,7 +37,7 @@ export interface PeerPresence {
 export type MeshBody =
   | { kind: 'hello'; name: string; venueId?: string }
   | { kind: 'presence'; presence: PeerPresence }
-  | { kind: 'ops'; entries: SignedEntry[] }
+  | { kind: 'ops'; entries: (SignedEntry | SignedRecord)[] }
   /**
    * Anti-entropy summary: a Golomb-coded set (bitchat's GCSFilter, ported in ./bitchat/gcs.ts) of salted
    * entry ids — about P+2 bits per entry instead of the full {key: hlc} map.
@@ -45,7 +46,6 @@ export type MeshBody =
   | { kind: 'venue-offer'; venueId: string; version: number; name: string; bytes: number }
   | { kind: 'venue-request'; venueId: string }
   | { kind: 'venue'; venue: unknown }
-  | { kind: 'text'; text: string }
   /** WebRTC signalling for a direct link, addressed to one peer and flooded like any other message. */
   | { kind: 'rtc'; to: string; signal: { type: 'offer' | 'answer' | 'candidate'; sdp?: string; candidate?: unknown } }
 

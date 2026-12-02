@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, HardDrive, ShieldCheck, Trash2, Upload, WifiOff, X } from 'lucide-react'
+import { Download, HardDrive, Radio, ShieldCheck, Trash2, Upload, WifiOff, X } from 'lucide-react'
 import type { Venue } from '../indoor/types'
 import { storage } from '../lib/storage'
 
@@ -12,6 +12,10 @@ interface OfflineSheetProps {
   onImport: (file: File) => void
   onExport: () => void
   onDelete: (id: string) => void
+  /** Reports and roll-call statuses as a TAK data package. */
+  onExportTak: () => void
+  /** A TAK data package (.zip) or CoT file (.cot, .xml). */
+  onImportTak: (file: File) => void
   onClose: () => void
 }
 
@@ -24,6 +28,7 @@ export function OfflineSheet(props: OfflineSheetProps) {
   const [estimate, setEstimate] = useState<StorageEstimate | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const takInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     void storage.estimate().then(setEstimate)
@@ -107,6 +112,33 @@ export function OfflineSheet(props: OfflineSheetProps) {
         Import a <code>grahmos.venue/1</code> package, or an IMDF archive (.zip) exported from indoor-mapping tools: units,
         doors, levels and amenities are converted and a walking graph is generated. Share maps device-to-device from the
         Mesh panel.
+      </p>
+
+      <h3>
+        <Radio size={15} /> Work with TAK
+      </h3>
+      <div className="action-row">
+        <button type="button" className="secondary-action" onClick={props.onExportTak}>
+          <Download size={17} /> Export for TAK
+        </button>
+        <button type="button" className="secondary-action" onClick={() => takInput.current?.click()}>
+          <Upload size={17} /> Import from TAK
+        </button>
+      </div>
+      <input
+        ref={takInput}
+        type="file"
+        accept="application/zip,.zip,.cot,.xml,text/xml,application/xml"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          if (file) props.onImportTak(file)
+          e.target.value = ''
+        }}
+      />
+      <p className="hint">
+        Responders on ATAK, iTAK or WinTAK can open this venue's reports and roll call as a data package (Cursor on Target). SOS
+        reports arrive as TAK 911 alerts. Markers and alerts from TAK import as shared reports on the floor you're viewing.
       </p>
     </section>
   )

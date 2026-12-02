@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { AmenityCategory, SpaceCategory } from '../indoor/types'
+import type { CheckInStatus } from '../mesh/crew'
 import type { AnnotationType } from '../mesh/protocol'
 
 export const spaceFill: Record<SpaceCategory, string> = {
@@ -52,3 +53,13 @@ export const annotationStyle: Record<AnnotationType, { icon: LucideIcon; color: 
   'all-clear': { icon: Info, color: '#188038', label: 'All clear' },
 }
 
+
+/** Roll-call status colours: each is at least 4.5:1 against white, both as text and as a chip behind white text. */
+export const statusStyle: Record<CheckInStatus | 'no-word', { color: string; label: string }> = {
+  sos: { color: '#c5221f', label: 'SOS' },
+  'need-help': { color: '#b06000', label: 'Need help' },
+  'no-word': { color: '#5f6368', label: 'No word' },
+  moving: { color: '#1967d2', label: 'On the move' },
+  'at-meetup': { color: '#7627bb', label: 'At meetup' },
+  safe: { color: '#137333', label: 'Safe' },
+}

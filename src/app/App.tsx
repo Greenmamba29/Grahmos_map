@@ -27,6 +27,7 @@ import { venuePlaces, type Place } from '../indoor/search'
 import type { Point, Venue } from '../indoor/types'
 import { blockedNodesFor, parseVenue, serializeVenue } from '../indoor/venuePackage'
 import { importImdf } from '../indoor/imdf'
+import { buildTakPackage, cotToDrafts, readTakFile, venueToCot } from '../interop/cot'
 import { storage } from '../lib/storage'
 import { useMesh } from '../hooks/useMesh'
 import { usePositioning } from '../hooks/usePositioning'
@@ -71,6 +72,12 @@ export function App() {
   const [reportRadius, setReportRadius] = useState(3)
   const [notice, setNotice] = useState<string | null>(null)
   const [online, setOnline] = useState(() => navigator.onLine)
+  // Battery level rides along with check-ins where the browser exposes it (Chromium); undefined elsewhere.
+  const [battery, setBattery] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number }> }
+    void nav.getBattery?.().then((b) => setBattery(Math.round(b.level * 100))).catch(() => {})
+  }, [])
   const [offlineReady, setOfflineReady] = useState(() => Boolean(navigator.serviceWorker?.controller))
 
   const places = useMemo(() => venuePlaces(venue), [venue])
@@ -176,7 +183,8 @@ export function App() {
     [node, venue.id, mesh.revision],
   )
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const peers = useMemo(() => node.activePeers().filter((p) => !p.venueId || p.venueId === venue.id), [node, venue.id, mesh.revision])
+  const crew = useMemo(() => node.rollCall(venue.id), [node, venue.id, mesh.revision])
+  const needHelp = crew.filter((p) => p.status === 'sos' || p.status === 'need-help').length
   const blocked = useMemo(() => blockedNodesFor(venue, annotations), [venue, annotations])
   const meshUp = node.links().some((l) => l.status === 'up')
 
@@ -345,7 +353,7 @@ export function App() {
         selectedId={selectedId}
         route={route}
         position={position}
-        peers={peers}
+        crew={crew}
         annotations={annotations}
         placing={Boolean(report && !report.position)}
         onSelectSpace={(space) => {
@@ -368,7 +376,7 @@ export function App() {
           places={places}
           levels={venue.levels}
           venueName={venue.name}
-          peerCount={peers.length}
+          peerCount={crew.filter((p) => p.here).length}
           meshUp={meshUp}
           onPick={pickPlace}
           onOpenMesh={() => setSheet('mesh')}
@@ -388,6 +396,7 @@ export function App() {
           {online ? 'Online' : 'Offline'} · {positioning.mode === 'off' ? 'location off' : `${positioning.mode} location`}
           {positioning.steps > 0 && ` · ${positioning.steps} steps`}
           {annotations.length > 0 && ` · ${annotations.length} alert${annotations.length > 1 ? 's' : ''}`}
+          {needHelp > 0 && ` · ${needHelp} need${needHelp > 1 ? '' : 's'} help`}
         </span>
       </div>
 
@@ -495,6 +504,12 @@ export function App() {
             flash('Callsign saved')
           }}
           onReport={(type) => startReport(type)}
+          myPosition={position ? { levelId: position.levelId, position: position.position } : null}
+          gridBearing={venue.anchor?.bearing}
+          battery={battery}
+          onPanicWipe={() => {
+            void mesh.panicWipe().then(() => window.location.reload())
+          }}
           onShareVenue={() => {
             node.shareVenue(venue)
             flash(`Sharing "${venue.name}" with nearby devices`)
@@ -533,6 +548,52 @@ export function App() {
             a.download = `${venue.id}.venue.json`
             a.click()
             setTimeout(() => URL.revokeObjectURL(url), 1000)
+          }}
+          onExportTak={() => {
+            try {
+              const events = venueToCot(venue, annotations, node.checkIns(venue.id), Date.now())
+              if (!events.length) return flash('Nothing to export yet: share a report or check in first')
+              const blob = new Blob([buildTakPackage(venue.name, events).slice().buffer], { type: 'application/zip' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = `${venue.id}.tak.zip`
+              a.click()
+              setTimeout(() => URL.revokeObjectURL(url), 1000)
+              flash(`Exported ${events.length} item${events.length === 1 ? '' : 's'} for TAK`)
+            } catch (e) {
+              flash(e instanceof Error ? e.message : 'Could not export for TAK')
+            }
+          }}
+          onImportTak={(file) => {
+            void file
+              .arrayBuffer()
+              .then((buffer) => {
+                const now = Date.now()
+                const { drafts, skipped } = cotToDrafts(readTakFile(new Uint8Array(buffer)), venue, levelId, now)
+                for (const draft of drafts) {
+                  node.publishAnnotation({
+                    type: draft.type,
+                    levelId: draft.levelId,
+                    position: draft.position,
+                    radius: draft.radius,
+                    text: draft.text,
+                    id: randomId(),
+                    venueId: venue.id,
+                    author: node.peerId,
+                    authorName: node.name,
+                    createdAt: now,
+                    expiresAt: draft.expiresAt ?? now + 12 * 60 * 60 * 1000,
+                    resolved: false,
+                  })
+                }
+                flash(
+                  drafts.length
+                    ? `Imported ${drafts.length} report${drafts.length === 1 ? '' : 's'} from TAK${skipped ? ` (${skipped} skipped)` : ''}`
+                    : `Nothing in that file belongs in this venue${skipped ? ` (${skipped} skipped)` : ''}`,
+                )
+              })
+              .catch((e: unknown) => flash(e instanceof Error ? e.message : 'Could not read that TAK file'))
           }}
           onDelete={(id) => {
             void storage.deleteVenue(id)
