@@ -28,7 +28,13 @@ export function SearchBox({ places, levels, venueName, peerCount, meshUp, onPick
             <ArrowLeft size={20} />
           </button>
         ) : (
-          <span className="brand-mark" aria-hidden="true">G</span>
+          <svg className="brand-mark" viewBox="0 0 512 512" aria-hidden="true">
+            <rect width="512" height="512" rx="112" fill="#1a73e8" />
+            <path d="M116 126l98-40 84 40 98-40v300l-98 40-84-40-98 40V126z" fill="#fff" />
+            <path d="M214 86v300M298 126v300" fill="none" stroke="#d3e3fd" strokeWidth="22" />
+            <path d="M256 154c-49 0-88 38-88 86 0 66 88 152 88 152s88-86 88-152c0-48-39-86-88-86z" fill="#1a73e8" />
+            <path d="M256 195v90M211 240h90" stroke="#fff" strokeWidth="28" strokeLinecap="round" />
+          </svg>
         )}
         <label className="sr-only" htmlFor="venue-search">Search {venueName}</label>
         <input

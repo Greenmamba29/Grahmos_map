@@ -38,6 +38,7 @@ export function MeshSheet(props: MeshSheetProps) {
   const [name, setName] = useState(node.name)
   const [text, setText] = useState('')
   const [armed, setArmed] = useState(false)
+  const [note, setNote] = useState('')
   const peers = node.activePeers()
   const roll = node.rollCall()
   const mine = node.myCheckIn()
@@ -95,12 +96,23 @@ export function MeshSheet(props: MeshSheetProps) {
             type="button"
             aria-pressed={mine?.status === status}
             style={{ '--accent': statusStyle[status].color } as React.CSSProperties}
-            onClick={() => node.checkIn(status, { ...props.myPosition, battery: props.battery })}
+            onClick={() => {
+              node.checkIn(status, { ...props.myPosition, battery: props.battery, note: note.trim() })
+              setNote('')
+            }}
           >
             {statusStyle[status].label}
           </button>
         ))}
       </div>
+      <input
+        className="status-note"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={200}
+        placeholder="Optional note, then tap a status"
+        aria-label="Status note"
+      />
       <p className="hint">
         {mine
           ? `You checked in "${statusStyle[mine.status].label}" ${ago(mine.createdAt)}. It keeps travelling device to device for 12 hours.`

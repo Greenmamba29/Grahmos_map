@@ -10,7 +10,9 @@ import { FragmentAssemblyBuffer, makePlan, parseFragment } from './fragments'
 /** Private packet type for a GrahmOS mesh envelope (unused by bitchat's MessageType table). */
 export const GRAHMOS_ENVELOPE = 0x40
 const MAX_IN_FLIGHT = 32
-const FRAGMENT_OVERHEAD = 14 + 8 + 13 // v1 header + sender + fragment header
+// v1 header + sender + fragment header, plus one byte for the encoder's compression quirk: it compresses a
+// payload DEFLATE shrinks by even one byte and then adds a two-byte original-size field (net +1).
+const FRAGMENT_OVERHEAD = 14 + 8 + 13 + 1
 
 export class BitchatLinkCodec {
   private readonly sender: Uint8Array

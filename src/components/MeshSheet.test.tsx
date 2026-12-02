@@ -47,10 +47,11 @@ describe('MeshSheet', () => {
 
     const safe = within(screen.getByRole('group', { name: 'Your status' })).getByRole('button', { name: 'Safe' })
     expect(safe).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.change(screen.getByLabelText('Status note'), { target: { value: 'At the east door' } })
     fireEvent.click(safe)
     rerender(<MeshSheet {...props} />)
     expect(within(screen.getByRole('group', { name: 'Your status' })).getByRole('button', { name: 'Safe' })).toHaveAttribute('aria-pressed', 'true')
-    expect(other.rollCall().find((p) => p.name === 'Avery')).toMatchObject({ status: 'safe', levelId: 'L1' })
+    expect(other.rollCall().find((p) => p.name === 'Avery')).toMatchObject({ status: 'safe', levelId: 'L1', note: 'At the east door' })
   })
 
   it('shows how many devices hold a message I sent', async () => {

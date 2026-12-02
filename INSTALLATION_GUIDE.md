@@ -171,6 +171,18 @@ Every frame is a UTF-8 JSON envelope:
 | `digest` | Salted GCS filter of held entry versions (`{p, m, data, salt, count}`). The receiver sends what isn't in it and answers once with its own. | 0 |
 | `ops` | Signed last-writer-wins CRDT entries `{key, value: Annotation, hlc, pub, sig}` | 6 |
 | `rtc` | WebRTC offer, answer or candidate addressed to one peer (`to`) | 3 |
+
+`ops` also carries **crew records** (`src/mesh/crew.ts`), replicated by the same anti-entropy as map reports:
+
+| Record | Key | Lifetime | Rule |
+| --- | --- | --- | --- |
+| `checkin` | `checkin:<peer>:<venue>` (one per person) | 12 h, shown as stale after 30 min | Only the person themself can write their slot. Statuses: `safe`, `moving`, `at-meetup`, `need-help`, `sos`. |
+| `message` | `msg:<id>` | 24 h | Signed by its author; every holder offers it to newcomers. |
+| `receipt` | `receipt:<peer>:<venue>` (one per device) | 24 h | Lists up to 48 message ids the device holds, so senders see delivery without per-message acknowledgements. |
+
+A crew record is refused if its lifetime exceeds the cap for its kind, if its clock is more than 10 minutes
+ahead, or if anyone but its author signed it. There is no "anyone may resolve" exception for crew records.
+The old one-shot `text` broadcast is gone: messages are records now.
 | `presence` | Live position, level and accuracy (expires after 90 s) | 3 |
 | `text` | Broadcast message (≤ 500 chars) | 6 |
 | `venue` | Whole venue package | 2 |
@@ -246,20 +258,45 @@ must reproduce it, and a deliberately wrong mutant must fail it.
 | --- | --- | --- | --- | --- |
 | bitchat (Unlicense, `04995f6`) | codec, padding, compression, signing bytes, packet ids, GCS, fragment plan and reassembly | 62 cases, recorded by the Swift runner on macOS CI (`rea/bitchat`) | mutant caught | Adopt the framing and GCS sync; keep our signed JSON envelopes and CRDT (bitchat's chat model doesn't fit map annotations). Snapshot vendored in `third_party/bitchat`. |
 | anyplace (MIT, `7229551`, stale) | `Algorithms.ProcessingAlgorithms` (KNN, WKNN, MAP, MMSE) | 81 cases from real CSUCY radio maps (`rea/anyplace`) | HashMap-order and float32 mutants caught | Port the algorithms; don't adopt the Scala/Couchbase server or its Dijkstra navigation (our multi-floor A* with closures does more). |
+| pytak (Apache-2.0, `7.6.1`) | `cot_event` + `serialize_cot` (Cursor on Target XML) | 53 cases from the unmodified Python (`rea/cot`) | rounding mutant caught | Port the event encoder exactly (`cotEventCompat`); write our own product layer on top (`src/interop/cot.ts`). |
 | simple-peer (MIT, `f1a492d`, stale) | WebRTC session in real Chromium | 9 scripted sessions (`rea/simple-peer`) | mutant caught | Replace with `RtcPeer`: same observable behaviour, 7.5 KB versus 99 KB, no Node polyfills. |
 
 Quirks pinned by the goldens include:
 - bitchat accepts trailing bytes after a frame and leaves frames that would need more than 255 pad bytes
   unpadded;
 - anyplace uses its K constant "4" as the MAP/MMSE sigma;
-- simple-peer surfaces a remote destroy as `ERR_DATA_CHANNEL`.
+- simple-peer surfaces a remote destroy as `ERR_DATA_CHANNEL`;
+- pytak cuts coordinates to 4 decimals (about 11 m) and treats a stale of 0 as 120 seconds. GrahmOS writes
+  7 decimals and the report's own expiry;
+- bitchat's encoder compresses a payload DEFLATE shrinks by even one byte, then adds a two-byte size field,
+  so a fragment can come out one byte longer. The link codec budgets for it.
 
 Each difference GrahmOS makes from upstream has its own named test.
+
+### Behaviour modelled without a golden
+
+bitchat's Offline Crew Mode (v2.1.0, Unlicense) and panic wipe were read in source and re-implemented, not
+recorded: they live in Swift UI and storage layers with no pure seam. Our tests pin our behaviour, and each
+difference is named: bitchat drops a check-in after 30 minutes, GrahmOS keeps it 12 hours and marks it stale;
+bitchat's check-ins are encrypted to a group, GrahmOS's are signed and readable by everyone in the venue.
+
+### TAK interoperability
+
+Offline panel → **Export for TAK** writes `<venue>.tak.zip`: one `.cot` event per report and per roll-call
+status, plus `MANIFEST/manifest.xml`. Reports are spot markers (`b-m-p-s-m`); SOS is a 911 alert
+(`b-a-o-tbl`); a roll-call status is a friendly unit (`a-f-G-U-C`) in a team colour, with a `-9-1-1` alert
+for SOS. The venue needs a geographic anchor. **Import from TAK** accepts a data package or a `.cot`/`.xml`
+file: alerts become SOS, cancels become all-clear, other markers become notes; unit positions, stale events
+and anything more than 50 m outside the building are skipped. The package format has not yet been opened in
+a real TAK client.
 
 ## 8. Roadmap
 
 - On-device field test of the phone-to-phone plugin and relay firmware (both compile in CI; neither has
   run on physical hardware yet).
+- Open an exported data package in ATAK, iTAK and WinTAK and fix whatever they reject.
+- Private direct messages and groups (end-to-end encrypted), and QR verification of a person's key.
+- A LoRa backbone between relays (MeshCore, MIT) for kilometre-scale range.
 - Background scanning: CoreLocation beacon regions on iOS, AltBeacon on Android.
 - MultipeerConnectivity / Nearby Connections as a higher-bandwidth native link.
 - A floor-plan editor (terra-draw) and a radio-map survey tool for fingerprinting.
