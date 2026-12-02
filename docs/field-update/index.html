@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline Emergency Comms Field Update</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a field report set like wayfinding signage. One reading column, condensed sign-face
+   headings, exit-sign green as the single accent, phone screenshots as evidence beside each claim. */
+:root {
+  --paper: #f5f7f6;
+  --panel: #ffffff;
+  --ink: #14211c;
+  --muted: #55645e;
+  --line: #d4dcd8;
+  --accent: #0b7a4b;
+  --accent-ink: #ffffff;
+  --alert: #b3261e;
+  --code-bg: #eaf0ed;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0f1714; --panel: #17221e; --ink: #e8efec; --muted: #9fb0a9; --line: #2b3a34;
+    --accent: #3fc98a; --accent-ink: #06231a; --alert: #ff8a80; --code-bg: #1d2a25;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0f1714; --panel: #17221e; --ink: #e8efec; --muted: #9fb0a9; --line: #2b3a34;
+  --accent: #3fc98a; --accent-ink: #06231a; --alert: #ff8a80; --code-bg: #1d2a25;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.55; }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 72px; display: grid; gap: 56px; }
+.col { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.08; text-wrap: balance; margin: 0; letter-spacing: .005em; }
+h1 { font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 700; text-transform: uppercase; }
+h2 { font-size: 2rem; text-transform: uppercase; padding-top: 14px; border-top: 4px solid var(--accent); }
+h3 { font-size: 1.5rem; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.stack { display: grid; gap: 14px; }
+.dateline { font-family: var(--mono); font-size: .82rem; color: var(--muted); letter-spacing: .02em; }
+.lede { font-size: 1.2rem; line-height: 1.5; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+
+.sign { justify-self: start; display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: var(--accent-ink); font-family: var(--display); font-weight: 600; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .04em; padding: 5px 12px; border-radius: 4px; }
+.sign svg { width: 20px; height: 20px; flex: none; }
+
+.verdict { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.verdict > div { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 14px 16px; display: grid; gap: 4px; align-content: start; }
+.verdict strong { font-family: var(--display); font-size: 1.25rem; font-weight: 600; line-height: 1.15; }
+.verdict span { font-size: .93rem; color: var(--muted); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .92rem; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--display); font-size: 1rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td .ver { display: block; font-family: var(--mono); font-size: .8rem; font-weight: 400; color: var(--muted); white-space: normal; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-family: var(--mono); font-size: .74rem; padding: 1px 7px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.tag.ok { border-color: var(--accent); color: var(--accent); }
+.tag.no { border-color: var(--alert); color: var(--alert); }
+
+.feature { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; padding-bottom: 40px; border-bottom: 1px solid var(--line); }
+.feature:last-of-type { border-bottom: 0; padding-bottom: 0; }
+@media (min-width: 860px) { .feature { grid-template-columns: minmax(0, 1fr) auto; gap: 40px; } }
+.from { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.shots { display: flex; gap: 14px; flex-wrap: wrap; }
+figure { margin: 0; display: grid; gap: 8px; width: 236px; }
+figure img { width: 100%; height: auto; max-width: 100%; display: block; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(20, 33, 28, .14); background: #fff; }
+figcaption { font-size: .82rem; color: var(--muted); line-height: 1.4; }
+ul { margin: 0; padding-left: 1.15em; display: grid; gap: 6px; }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font-family: var(--mono); font-size: .78rem; line-height: 1.5; white-space: pre; }
+
+.proof { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.proof div { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.proof b { display: block; font-family: var(--display); font-size: 2.2rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.proof span { font-size: .86rem; color: var(--muted); }
+
+.two { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+.box.warn { border-left: 4px solid var(--alert); }
+.sources { font-size: .9rem; columns: 2 320px; column-gap: 32px; padding-left: 1.2em; display: block; }
+.sources li { margin-bottom: 6px; break-inside: avoid; }
+footer { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+
+<header class="stack col">
+  <span class="sign">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h6v16h-6"/><path d="M3 12h11"/><path d="m10 8 4 4-4 4"/></svg>
+    Field update
+  </span>
+  <h1>Offline emergency comms</h1>
+  <p class="dateline">2 December 2026 · GrahmOS Maps · branch claude/offline-indoor-maps-bluetooth-bp3bzc @ f5aff34</p>
+  <p class="lede">We surveyed the leading tools people use to communicate when networks are down, picked the features that matter most in a building emergency, and rebuilt four of them inside GrahmOS Maps. Every screenshot below is the running app, driven as six separate devices meshed together.</p>
+</header>
+
+<section class="stack" aria-labelledby="verdict">
+  <h2 id="verdict">The short version</h2>
+  <div class="verdict">
+    <div><strong>bitchat is setting the pace</strong><span>Three releases in the last four days, including roll-call check-ins for groups. Public-domain code, so we can study it freely.</span></div>
+    <div><strong>Signing is now table stakes</strong><span>Meshtastic's 2.8 line makes signed packets a headline feature. GrahmOS has signed every message since November.</span></div>
+    <div><strong>Responders live in TAK</strong><span>Meshtastic ships official TAK bridges on Android and iOS. GrahmOS now exports to TAK and imports from it.</span></div>
+    <div><strong>Nobody else does indoors</strong><span>None of these tools has floor plans, indoor routing or room-level positioning. That remains GrahmOS's own ground.</span></div>
+  </div>
+</section>
+
+<section class="stack" aria-labelledby="field">
+  <h2 id="field">Where the field stands</h2>
+  <p class="col muted">Latest release found for each system, what it does best, and what we did about it. Licence decides whether we may read the code: copyleft and restricted licences are studied from public behaviour only.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>System</th><th>Latest</th><th>Best at</th><th>Licence</th><th>What GrahmOS did</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>bitchat<span class="ver">Bluetooth mesh, phones only</span></td>
+          <td>iOS v2.1.1 <span class="ver">1 Dec · v2.1.0 30 Nov · v2.0.0 29 Nov</span>Android v2.2.0 <span class="ver">28 Oct</span></td>
+          <td>Offline Crew Mode (group check-ins and a radar of members), triple-tap panic wipe, QR key verification and device linking, courier store-and-forward, encrypted photos and voice notes.</td>
+          <td><span class="tag ok">Unlicense (iOS)</span> <span class="tag no">GPL-3.0 (Android)</span></td>
+          <td>Rebuilt roll call and panic wipe from the iOS source. Packet framing and sync filters were already ported and proven in November.</td>
+        </tr>
+        <tr>
+          <td>Meshtastic<span class="ver">LoRa radios, kilometres</span></td>
+          <td>Firmware 2.8 line <span class="ver">2.8.0 alpha, 2.8.1 on the flasher</span></td>
+          <td>Long range on cheap radios. 2.8 adds signed packets, a faster default preset for new US nodes, and an MCP server for talking to devices. Official TAK bridges.</td>
+          <td><span class="tag no">GPL-3.0</span></td>
+          <td>No code taken. Already matched on signing. TAK interop built independently.</td>
+        </tr>
+        <tr>
+          <td>MeshCore<span class="ver">LoRa, planned infrastructure</span></td>
+          <td>v1.18.0 <span class="ver">companion, repeater and room server, 15 Oct</span></td>
+          <td>Fixed repeaters and room servers (a small bulletin board that holds posts for people who come back into range). Roadmap: access control lists and a v2 packet format.</td>
+          <td><span class="tag ok">MIT</span></td>
+          <td>Message holding now works the same way on every GrahmOS device. MeshCore remains our candidate for a LoRa backbone between relays.</td>
+        </tr>
+        <tr>
+          <td>Reticulum / Columba<span class="ver">any transport</span></td>
+          <td>Columba v2.4.9-beta <span class="ver">30 Nov, early access on Google Play</span></td>
+          <td>Messages and voice calls over Bluetooth, Wi-Fi, TCP or LoRa; offline maps and location sharing. Columba is the new Android client as the original author steps back.</td>
+          <td><span class="tag ok">MPL-2.0 (Columba)</span> <span class="tag no">Reticulum licence</span></td>
+          <td>No code taken: Reticulum's own licence restricts use. The propagation-node idea informed how messages are held.</td>
+        </tr>
+        <tr>
+          <td>Briar<span class="ver">Bluetooth, Wi-Fi, Tor</span></td>
+          <td>1.5.19 <span class="ver">13 Jul</span></td>
+          <td>The most consistently recommended phone-to-phone messenger. Mailbox holds messages while you are offline; sync by memory card.</td>
+          <td><span class="tag no">GPL-3.0</span></td>
+          <td>No code taken. Same hold-and-deliver behaviour reached with our own signed records.</td>
+        </tr>
+        <tr>
+          <td>TAK<span class="ver">ATAK, iTAK, WinTAK</span></td>
+          <td>Meshtastic ATAK plugin; TAK built into Meshtastic for iOS</td>
+          <td>The map responders already use. Everything speaks Cursor on Target (CoT), a small XML event format.</td>
+          <td><span class="tag ok">pytak: Apache-2.0</span></td>
+          <td>CoT export and import. Our encoder matches pytak on 53 recorded cases.</td>
+        </tr>
+        <tr>
+          <td>Satellite to phone<span class="ver">T-Satellite, Apple, Google</span></td>
+          <td>T-Satellite texting open to all carriers <span class="ver">March 2026; app data since</span></td>
+          <td>Works outdoors with a view of the sky. Apple's Emergency SOS covers iPhone 14 and later; Google's covers Pixel 9 and later.</td>
+          <td><span class="tag">carrier service</span></td>
+          <td>Out of scope indoors: no sky view. Worth a hand-off at the building exit later.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted col">Release pages on GitHub show day and month only; the year is taken as 2026. Meshtastic and Briar details come from search summaries of their own sites, which this environment could not open directly.</p>
+</section>
+
+<section class="stack" aria-labelledby="built">
+  <h2 id="built">What we rebuilt this round</h2>
+
+  <article class="feature">
+    <div class="stack col">
+      <p class="from">from bitchat Offline Crew Mode (v2.1.0)</p>
+      <h3>Roll call: who is safe, who needs help, who has gone quiet</h3>
+      <p>One tap sets your status: Safe, On the move, At meetup, Need help or SOS. It is signed, so nobody can mark someone else safe, and it keeps travelling from device to device for 12 hours.</p>
+      <ul>
+        <li>The list sorts by urgency and shows distance and direction on the same floor ("34 m W").</li>
+        <li>People in range who have not checked in appear as <strong>No word</strong>. bitchat has no equivalent.</li>
+        <li>Everyone with a known position is drawn on the floor plan in their status colour.</li>
+        <li>Where we differ: bitchat drops a check-in after 30 minutes. A warden needs the last known status, so we keep it and mark it "may be out of date".</li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure><img src="shots/02-roll-call.png" alt="Roll call panel listing Eli SOS, Blake need help, Fern no word, with distances" width="390" height="844"><figcaption>The warden's view. Five other devices, sorted by urgency.</figcaption></figure>
+      <figure><img src="shots/01-map.png" alt="Ground floor plan with people drawn in status colours" width="390" height="844"><figcaption>The same people on the floor plan. The status bar counts who needs help.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="stack col">
+      <p class="from">from bitchat couriers, MeshCore room servers, Briar Mailbox</p>
+      <h3>Messages that wait for people</h3>
+      <p>A message used to reach only whoever was in range at that moment. Now every device holds venue messages for 24 hours and hands them to anyone who turns up later.</p>
+      <ul>
+        <li>The sender sees "reached 3 devices". Each device publishes one small receipt, so there is no flood of acknowledgements.</li>
+        <li>The device on the right opened after everything was sent. It received all five statuses and both messages from whoever was nearby.</li>
+      </ul>
+    </div>
+    <div class="shots">
+      <figure><img src="shots/03-messages.png" alt="Venue messages with a receipt count, and the erase-this-device control" width="390" height="844"><figcaption>Receipt count on a sent message. The erase control sits at the bottom of this panel.</figcaption></figure>
+      <figure><img src="shots/05-late-joiner.png" alt="A newly opened device already showing everyone's status" width="390" height="844"><figcaption>A device that joined late, already caught up.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="stack col">
+      <p class="from">from the TAK ecosystem, checked against pytak 7.6.1</p>
+      <h3>Works with TAK</h3>
+      <p>Reports and roll call export as a TAK data package. An SOS arrives in ATAK as a 911 alert at the right spot in the building; statuses arrive as team-coloured units. TAK markers and alerts import as shared reports.</p>
+      <p>This is the alert the app wrote for Eli in the session pictured here:</p>
+<pre>&lt;event version="2.0" type="b-a-o-tbl" uid="GRAHMOS-e5a0fcb05360-9-1-1"
+       how="h-g-i-g-o" time="2026-12-02T07:13:44.593Z" stale="2026-12-02T19:13:44.593Z"&gt;
+  &lt;point lat="37.7745497" lon="-122.4193091" hae="9999999.0" ce="5.0" le="9999999.0" /&gt;
+  &lt;detail&gt;
+    &lt;contact callsign="Eli" /&gt;
+    &lt;emergency type="911 Alert"&gt;Eli&lt;/emergency&gt;
+    &lt;remarks&gt;SOS: Trapped behind fallen shelving | GrahmOS Civic
+      Resilience Center, Ground Level | via GrahmOS Maps&lt;/remarks&gt;
+  &lt;/detail&gt;
+&lt;/event&gt;</pre>
+      <p class="small muted">Reformatted for reading. pytak cuts coordinates to four decimals, about 11 metres, which is a different room indoors. GrahmOS writes seven.</p>
+    </div>
+    <div class="shots">
+      <figure><img src="shots/04-tak.png" alt="Offline panel with Export for TAK and Import from TAK buttons" width="390" height="844"><figcaption>Export and import live in the Offline panel.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="feature">
+    <div class="stack col">
+      <p class="from">from bitchat panic wipe (v2.0.0)</p>
+      <h3>Erase this device</h3>
+      <p>Two deliberate taps cut every link first, then erase the key, callsign, reports, messages and saved maps, and restart the app as a new device. Copies other devices already hold stay with them, and the panel says so.</p>
+    </div>
+  </article>
+</section>
+
+<section class="stack" aria-labelledby="proof">
+  <h2 id="proof">Proof</h2>
+  <div class="proof">
+    <div><b>167</b><span>automated tests passing, up from 86</span></div>
+    <div><b>14/14</b><span>click-through checks in a real browser</span></div>
+    <div><b>53/53</b><span>TAK events identical to pytak's output</span></div>
+    <div><b>5/5</b><span>deliberately broken versions caught by the tests</span></div>
+    <div><b>13/0</b><span>quality gate checks passed / failed (11 not applicable)</span></div>
+  </div>
+  <p class="col">The gate also caught a real fault left from November. About one map transfer in four over Bluetooth produced a packet one byte over the link's limit, which a real radio would have rejected. It is fixed and has its own test.</p>
+</section>
+
+<section class="two" aria-label="Limits and next steps">
+  <div class="box warn">
+    <h3>Not proven yet</h3>
+    <ul>
+      <li>Nothing here has run on physical phones or relays. The native builds compile; the mesh in these screenshots is browser tabs.</li>
+      <li>The TAK package has not been opened in ATAK, iTAK or WinTAK. The events match pytak; the package layout is untested.</li>
+      <li>Roll-call statuses and venue messages are signed but readable by everyone in the venue. bitchat encrypts its check-ins to a group.</li>
+      <li>"Reached 3 devices" means those devices hold the message, not that someone read it.</li>
+      <li>Roll call and panic wipe follow bitchat's design from reading its source. There is no recorded comparison against bitchat for these two.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h3>Where the others are still ahead</h3>
+    <ul>
+      <li><strong>Range.</strong> LoRa systems reach kilometres. GrahmOS reaches a room or two per phone hop and about 200 m per relay.</li>
+      <li><strong>Private messages.</strong> bitchat and Briar have end-to-end encrypted chats and groups.</li>
+      <li><strong>Voice.</strong> Columba has calls; bitchat for Android has push-to-talk.</li>
+      <li><strong>Meeting someone's key in person.</strong> bitchat verifies contacts by QR code.</li>
+    </ul>
+    <h3>Suggested next</h3>
+    <ul>
+      <li>Field test with two phones and one ESP32 relay.</li>
+      <li>Open an export in a TAK client and fix what it rejects.</li>
+      <li>Encrypted direct messages with QR verification.</li>
+      <li>A LoRa link between relays using MeshCore (MIT).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="stack" aria-labelledby="sources">
+  <h2 id="sources">Sources</h2>
+  <ol class="sources">
+    <li><a href="https://github.com/permissionlesstech/bitchat/releases">bitchat releases (iOS and macOS)</a>: v2.1.1, v2.1.0 Offline Crew Mode, v2.0.0 panic wipe</li>
+    <li><a href="https://github.com/permissionlesstech/bitchat-android/releases">bitchat for Android releases</a>: v2.2.0, offline app sharing, push-to-talk</li>
+    <li><a href="https://meshtastic.org/blog/lets-talk-about-2-8/">Meshtastic: Let's talk about 2.8</a>: signed packets</li>
+    <li><a href="https://newreleases.io/project/github/meshtastic/firmware/release/v2.8.0.47db0e3">Meshtastic firmware 2.8.0 release notes</a></li>
+    <li><a href="https://github.com/meshtastic/ATAK-Plugin">Meshtastic ATAK plugin</a> and <a href="https://meshtastic.org/blog/tak-server-integration-ios/">TAK integration on iOS</a></li>
+    <li><a href="https://github.com/meshcore-dev/MeshCore">MeshCore</a>: v1.18.0, roles and roadmap</li>
+    <li><a href="https://github.com/torlando-tech/columba">Columba</a>: Reticulum client for Android</li>
+    <li><a href="https://fosdem.org/2026/events/attachments/9NCWUR-reticulum_community_meetup_implementations_migration_and_future/slides/262533/reticulum_dimz1j8.pdf">FOSDEM 2026: Reticulum community meetup slides</a></li>
+    <li><a href="https://briarproject.org/">Briar project</a> and <a href="https://resources.rsf.org/need-to-communicate-while-offline-try-a-mesh-messaging-app/">Reporters Without Borders on mesh messaging apps</a></li>
+    <li><a href="https://www.kaspersky.com/blog/mesh-messengers/54192/">Kaspersky: an overview of mesh messaging apps</a></li>
+    <li><a href="https://github.com/snstac/pytak">pytak</a>: the Cursor on Target reference we recorded against</li>
+    <li><a href="https://www.iclarified.com/97969/tmobile-launches-starlinkpowered-satellite-texting-for-iphone-open-to-all-carriers">T-Satellite texting open to all carriers</a> and <a href="https://www.techlicious.com/guide/all-the-phones-that-have-satellite-messaging-2026/">phones with satellite messaging in 2026</a></li>
+  </ol>
+</section>
+
+<footer>Screenshots were captured from the production build of GrahmOS Maps on 2 December 2026, at phone size, with six browser tabs acting as six devices on the app's local mesh. Names and the venue are demo data.</footer>
+
+</main>
+</body>
+</html>
