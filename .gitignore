@@ -8,5 +8,5 @@ coverage
 *.tsbuildinfo
 .DS_Store
 build/
-data/
+/data/
 public/offline/*.pmtiles
